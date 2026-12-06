@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import fs from 'fs';
 import cors from "cors";
 import morgan from "morgan";
@@ -23,7 +23,7 @@ const logger=(req,res,next)=>{
     res.on("finish",()=>{
         const period=Date.now()-start;
         const log=`${req.method} ${req.originalUrl} ${res.statusCode} - ${period}ms`;
-        fs.appendFile("server.log", log + "\n", (err) => {
+        fs.appendFile(process.env.VERCEL ? "/tmp/server.log" : "server.log", log + "\n", (err) => {
         if (err) {
             console.log(err);
         }
@@ -81,6 +81,7 @@ app.delete("/api/v1/patients/:id",(req,res)=>{
     
     res.status(200).json({message:"Patient deleted successfully"});
 });
+app.get("/", (req, res) => { res.status(200).json({ message: "Express Middleware Patient API is running", endpoints: ["/api/v1/patients", "/api/v1/patients/:id"] }); });
 //5.Error handling middleware
 app.use((err,req,res,next)=>{
     console.error(err.stack);
@@ -92,6 +93,9 @@ app.use((err,req,res,next)=>{
 app.use((req,res,next)=>{
     res.status(404).json({message:"Resource not found"});
 });
-app.listen(port,()=>{
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
     console.log(`Server is running on port http://localhost:${port}`);
-});
+  });
+}
+export default app;
